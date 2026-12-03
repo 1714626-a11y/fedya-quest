@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Космическое Колесо Фортуны Феди</title>
+<style>
+  body { 
+    font-family: 'Segoe UI', Tahoma, sans-serif; 
+    text-align: center; 
+    background: radial-gradient(circle at top, #1b2735 0%, #090a0f 100%); 
+    color: white; 
+    padding: 20px; 
+    margin: 0; 
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  h2 { margin-bottom: 10px; color: #00f2fe; text-shadow: 0 0 10px rgba(0,242,254,0.5); }
+  p { color: #ddd; margin-top: 0; line-height: 1.5; }
+  .box {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(0, 242, 254, 0.3);
+    border-radius: 20px;
+    padding: 25px 20px;
+    max-width: 340px;
+    width: 100%;
+    box-shadow: 0 0 25px rgba(0, 242, 254, 0.2);
+  }
+  input {
+    width: 85%;
+    padding: 14px;
+    font-size: 17px;
+    border-radius: 12px;
+    border: 2px solid #00f2fe;
+    background: #0f1622;
+    color: white;
+    text-align: center;
+    margin: 15px 0;
+    outline: none;
+  }
+  .wheel-container { position: relative; width: 310px; height: 310px; margin: 20px auto; }
+  canvas { width: 100%; height: 100%; transition: transform 4.5s cubic-bezier(0.15, 0.65, 0.1, 1); border-radius: 50%; box-shadow: 0 0 25px rgba(0, 242, 254, 0.4); }
+  .pointer { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 16px solid transparent; border-right: 16px solid transparent; border-top: 34px solid #ff4757; z-index: 10; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); }
+  button { background: linear-gradient(45deg, #ff4757, #ff6b81); color: white; border: none; padding: 15px 32px; font-size: 17px; border-radius: 30px; cursor: pointer; font-weight: bold; margin-top: 10px; box-shadow: 0 4px 15px rgba(255, 71, 87, 0.5); text-transform: uppercase; letter-spacing: 1px; }
+  button.blue-btn { background: linear-gradient(45deg, #00c6ff, #0072ff); box-shadow: 0 4px 15px rgba(0, 198, 255, 0.4); }
+  button:disabled { background: #444; cursor: not-allowed; box-shadow: none; }
+  #result { font-size: 22px; font-weight: bold; margin-top: 25px; color: #ffd700; min-height: 35px; text-shadow: 0 0 10px rgba(255,215,0,0.4); }
+  #error { color: #ff6b81; font-size: 15px; margin-top: 12px; min-height: 20px; font-weight: bold; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- ЭКРАН 1: ЗАПУСК ОЗВУЧКИ -->
+<div id="startScreen" class="box">
+  <h2>🛸 Входящий сигнал!</h2>
+  <p>Обнаружен новогодний тайник Феди.<br>Включи звук на телефоне и прими сообщение:</p>
+  <button class="blue-btn" onclick="startQuest()">🔊 Слушать сообщение</button>
+</div>
+
+<!-- ЭКРАН 2: ЗАГАДКА И ВВОД ОТВЕТА -->
+<div id="riddleScreen" class="box hidden">
+  <h2>🔐 Космический пароль</h2>
+  <p>Он зелёный, как ёлка, но совсем не дарит подарки. В мире Minecraft он подкрадывается беззвучно, шипит и устраивает свой «салют». Кто это?</p>
+  <input type="text" id="answerInput" placeholder="Впиши ответ сюда...">
+  <br>
+  <button onclick="checkAnswer()">Проверить</button>
+  <br>
+  <button class="blue-btn" style="padding: 8px 18px; font-size: 13px; margin-top: 15px;" onclick="replayVoice()">🔄 Повторить озвучку</button>
+  <div id="error"></div>
+</div>
+
+<!-- ЭКРАН 3: КОЛЕСО ФОРТУНЫ -->
+<div id="wheelScreen" class="hidden">
+  <h2>🚀 Колесо Фортуны Феди 🚀</h2>
+  <p>Пароль верный! Жми и забирай свой приз!</p>
+
+  <div class="wheel-container">
+    <div class="pointer"></div>
+    <canvas id="wheel" width="400" height="400"></canvas>
+  </div>
+
+  <button id="spinBtn" onclick="spin()">КРУТИТЬ!</button>
+  <div id="result"></div>
+</div>
+
+<!-- ПОДКЛЮЧЕННЫЕ АУДИОФАЙЛЫ -->
+<audio id="voice1" src="voice1.mp3" preload="auto"></audio>
+<audio id="voice2" src="voice2.mp3" preload="auto"></audio>
+
+<script>
+// ================= НАСТРОЙКИ =================
+// Правильные варианты ответа на загадку (с маленькой буквы):
+const correctAnswers = ["крипер", "creeper"];
+
+// Призы на колесе:
+const prizes = [
+  "Робуксы",          // Сектор 0
+  "Набор LEGO",       // Сектор 1
+  "Пицца и кола",     // Сектор 2
+  "Мега-киткат",      // Сектор 3
+  "2 часа игр",       // Сектор 4
+  "Секрет под ёлкой"  // Сектор 5
+];
+
+// Номер приза, который выпадет (от 0 до 5):
+const targetIndex = 5; 
+// =============================================
+
+function startQuest() {
+  document.getElementById("startScreen").classList.add("hidden");
+  document.getElementById("riddleScreen").classList.remove("hidden");
+  const audio1 = document.getElementById("voice1");
+  audio1.play().catch(e => console.log("Ошибка воспроизведения:", e));
+}
+
+function replayVoice() {
+  const audio1 = document.getElementById("voice1");
+  audio1.currentTime = 0;
+  audio1.play();
+}
+
+function checkAnswer() {
+  const userText = document.getElementById("answerInput").value.trim().toLowerCase();
+  if (correctAnswers.includes(userText)) {
+    // Останавливаем первый звук, если он ещё играет
+    document.getElementById("voice1").pause();
+    
+    // Включаем второй звук (если вы добавили файл voice2.mp3)
+    const audio2 = document.getElementById("voice2");
+    audio2.play().catch(e => {});
+
+    document.getElementById("riddleScreen").classList.add("hidden");
+    document.getElementById("wheelScreen").classList.remove("hidden");
+    drawWheel();
+  } else {
+    document.getElementById("error").innerText = "❌ Неверно! Подумай ещё раз :)";
+  }
+}
+
+const colors = ["#e74c3c", "#2ecc71", "#f39c12", "#3498db", "#9b59b6", "#1abc9c"];
+const canvas = document.getElementById("wheel");
+const ctx = canvas.getContext("2d");
+const numSegments = prizes.length;
+const anglePerSegment = (2 * Math.PI) / numSegments;
+
+function drawWheel() {
+  for (let i = 0; i < numSegments; i++) {
+    const startAngle = i * anglePerSegment - Math.PI / 2;
+    const endAngle = startAngle + anglePerSegment;
+    ctx.beginPath();
+    ctx.moveTo(200, 200);
+    ctx.arc(200, 200, 195, startAngle, endAngle);
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#090a0f";
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(200, 200);
+    ctx.rotate(startAngle + anglePerSegment / 2);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 19px sans-serif";
+    ctx.fillText(prizes[i], 175, 7);
+    ctx.restore();
+  }
+}
+
+let spun = false;
+function spin() {
+  if (spun) return;
+  spun = true;
+  document.getElementById("spinBtn").disabled = true;
+
+  const degPerSegment = 360 / numSegments;
+  const targetAngle = 360 - (targetIndex * degPerSegment) - (degPerSegment / 2);
+  const totalRotation = 360 * 7 + targetAngle;
+
+  canvas.style.transform = `rotate(${totalRotation}deg)`;
+
+  setTimeout(() => {
+    document.getElementById("result").innerText = "🎉 Твой приз: " + prizes[targetIndex] + "!";
+  }, 4600);
+}
+</script>
+</body>
+</html>
