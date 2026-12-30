@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Этап 2 — Космический квест Феди</title>
+<style>
+  body { font-family: 'Segoe UI', sans-serif; text-align: center; background: radial-gradient(circle at top, #1b2735 0%, #090a0f 100%); color: white; padding: 20px; margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+  .box { background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(0, 242, 254, 0.3); border-radius: 20px; padding: 25px 20px; max-width: 340px; width: 100%; box-shadow: 0 0 25px rgba(0, 242, 254, 0.2); }
+  h2 { color: #00f2fe; margin-top: 0; }
+  p { color: #ddd; line-height: 1.5; }
+  input { width: 85%; padding: 14px; font-size: 17px; border-radius: 12px; border: 2px solid #00f2fe; background: #0f1622; color: white; text-align: center; margin: 15px 0; outline: none; }
+  button { background: linear-gradient(45deg, #ff4757, #ff6b81); color: white; border: none; padding: 15px 32px; font-size: 17px; border-radius: 30px; cursor: pointer; font-weight: bold; text-transform: uppercase; }
+  #error { color: #ff6b81; font-size: 15px; margin-top: 12px; font-weight: bold; }
+  .hidden { display: none; }
+  .clue { background: rgba(255, 215, 0, 0.15); border: 1px solid #ffd700; padding: 15px; border-radius: 12px; margin-top: 15px; color: #fff; }
+</style>
+</head>
+<body>
+
+<div id="qScreen" class="box">
+  <h2>🎮 Этап 2 из 3: Roblox</h2>
+  <p>Второй чип активирован! Взламываем игровой сервер:</p>
+  <p><b>Как называется главная игровая валюта в мире Roblox?</b></p>
+  <input type="text" id="ans2" placeholder="Впиши название...">
+  <br>
+  <button onclick="check2()">Проверить</button>
+  <div id="error"></div>
+</div>
+
+<div id="nextScreen" class="box hidden">
+  <h2>✅ Есть контакт!</h2>
+  <p>Ты почти у цели! Остался последний, главный портал с озвучкой и Колесом Фортуны:</p>
+  <div class="clue">
+    📺 Ищи <b>финальную Метку №3</b> там, где оживают игры и мультики — проверь <b>главный экран нашей комнаты (телевизор или компьютер / пульт)</b>!
+  </div>
+</div>
+
+<script>
+function check2() {
+  const val = document.getElementById("ans2").value.trim().toLowerCase();
+  const valid = ["робуксы", "робукс", "robux", "робаксы", "робакс"];
+  if (valid.includes(val)) {
+    document.getElementById("qScreen").classList.add("hidden");
+    document.getElementById("nextScreen").classList.remove("hidden");
+  } else {
+    document.getElementById("error").innerText = "❌ Мимо! Вспомни, за что покупают скины в Роблоксе :)";
+  }
+}
+</script>
+</body>
+</html>
